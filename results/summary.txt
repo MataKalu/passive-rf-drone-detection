@@ -1,0 +1,76 @@
+================================================================================================
+ENGINEERING SUMMARY  (simulation, mode = accurate, seed = 2026)
+================================================================================================
+Datasheet values : antenna 5 dBi; BPF 0.7 dB IL / 29.5 dB rejection; LNA 21 dB gain, OP1dB +20.7 dBm;
+                   attenuator 1.6 dB min, 0-31.5 dB; SDR -15 dBm max input, 12-bit ADC.
+Assumptions      : synthetic DroneID-like waveform; HYPOTHETICAL EIRP 0 dBm; LNA NF 1.4 dB (back-solved);
+                   SDR NF 8 dB; path-loss exponent 2.8; 25 % NLOS (+12 dB, +20-80 m); 10 ns timing error;
+                   Wi-Fi -65 dBm median (sigma 6 dB), 15-35 % duty; CV motion 3-16 m/s; 1 s burst spacing.
+Simulated        : system NF 2.30 dB (BPF first) / 1.64 dB (LNA first); BPF first better above a 2.5 dBm out-of-band blocker.
+
+Q1  Noise / interference PSD estimation accuracy
+     0.27 ms training: noise bins bias +0.72 dB, std 1.30 dB; Wi-Fi bins bias -13.39 dB, std 15.46 dB; in-band RMS 15.05 dB
+     1.07 ms training: noise bins bias +0.57 dB, std 0.76 dB; Wi-Fi bins bias -3.97 dB, std 10.16 dB; in-band RMS 8.21 dB
+     4.27 ms training: noise bins bias +0.51 dB, std 0.52 dB; Wi-Fi bins bias -0.61 dB, std 2.44 dB; in-band RMS 2.76 dB
+    Receiver-noise bins are estimated to a fraction of a dB. Wi-Fi bins carry the error: a short window
+    sees a random share of the frames (duty 25%; with 0.27 ms training 52% of windows see no frame at all), so the
+    estimate tracks the CURRENT interference rather than the long-run average. That is what the detector
+    needs; the long-run average is only reached after several ms.
+
+Q2  Whitening benefit (single burst, 1 % false alarm, study site with Wi-Fi over half the burst band)
+    ideal PSD : SNR for 50 %  -20.3 dB, for 90 %  -16.0 dB, Pd at the top of the SNR range 1.00
+    Welch PSD : SNR for 50 %  -19.3 dB, for 90 %  -16.3 dB, Pd at the top of the SNR range 0.97
+    no whitening: SNR for 50 %  -20.9 dB, for 90 %   never, Pd at the top of the SNR range 0.80
+    About 46% of bursts overlap a Wi-Fi frame. Without whitening those bursts are lost whatever the
+    SNR, so Pd stops near 80%. Whitening keeps them (the Wi-Fi half of the band is discarded,
+    the clean half still detects). At 50 % the approaches are within the Monte Carlo noise; the gain shows at
+    high Pd. Estimated (Welch) vs ideal PSD: -0.3 dB at 90 % (within the Monte Carlo noise).
+
+Detection range (m) at Pd 50/80/90 %, [95 % CI from Pd bounds]
+  Pfa 0.01:
+    A  1 rx, strongest single burst             1530 [1476-1601]    1336 [1261-1391]    1205 [1117-1274]
+    B  1 rx, 8 bursts accumulated               1581 [1496-1649]    1368 [1303-1406]    1264 [1088-1312]
+    C  4 rx, independent OR                     1533 [1488-1582]    1381 [1332-1411]    1298 [1255-1338]
+    D  4 rx, accumulated, no spatial model      1608 [1569-1649]    1446 [1407-1485]    1383 [1283-1411]
+    E  4 rx, TDOA grid + CV-TBD                 1665 [1636-1693]    1504 [1460-1543]    1430 [1396-1463]
+  Pfa 0.001:
+    A  1 rx, strongest single burst             1442 [1408-1476]    1232 [1177-1293]    1143 [1039-1183]
+    B  1 rx, 8 bursts accumulated               1476 [1440-1523]    1307 [1252-1361]    1181 [1060-1262]
+    C  4 rx, independent OR                     1431 [1402-1460]    1293 [1259-1325]    1225 [1168-1264]
+    D  4 rx, accumulated, no spatial model      1536 [1505-1565]    1403 [1370-1431]    1325 [1266-1378]
+    E  4 rx, TDOA grid + CV-TBD                 1618 [1578-1650]    1453 [1413-1494]    1388 [1311-1416]
+  Held-out false alarms: Pfa 0.01 -> A 13/2000, B 25/2000, C 18/2000, D 18/2000, E 10/2000;  Pfa 0.001 -> A 2/2000, B 1/2000, C 2/2000, D 2/2000, E 1/2000
+
+    (dB = equivalent link-budget change through the path-loss exponent: 10 n log10(R2/R1))
+Q3  Accumulating 8 bursts instead of single bursts
+    A->B : 50%@0.01: +51 m (~+0.4 dB); 80%@0.01: +32 m (~+0.3 dB); 90%@0.01: +59 m (~+0.6 dB); 50%@0.001: +34 m (~+0.3 dB); 80%@0.001: +75 m (~+0.7 dB); 90%@0.001: +38 m (~+0.4 dB)
+    Far below the 6.4 dB of ideal aligned accumulation (Fig. 5): burst timing is unknown, so each burst
+    contributes its own strongest peak, noise peaks included; at the SNRs that set the range those noise
+    maxima are a large part of the sum.
+Q4  Adding three receivers
+    A->C (independent OR): 50%@0.01: +4 m (~+0.0 dB); 80%@0.01: +45 m (~+0.4 dB); 90%@0.01: +93 m (~+0.9 dB); 50%@0.001: -11 m (~-0.1 dB); 80%@0.001: +61 m (~+0.6 dB); 90%@0.001: +82 m (~+0.8 dB)
+    B->D (accumulated): 50%@0.01: +27 m (~+0.2 dB); 80%@0.01: +78 m (~+0.7 dB); 90%@0.01: +119 m (~+1.1 dB); 50%@0.001: +60 m (~+0.5 dB); 80%@0.001: +96 m (~+0.9 dB); 90%@0.001: +144 m (~+1.4 dB)
+    The other three receivers are 250-650 m further from a drone on this side of the network, so their
+    bursts are 2-6 dB weaker, and the OR over 4x more cells needs a higher threshold. Diversity mainly
+    raises the high-Pd ranges (NLOS fades on one link are covered by another).
+Q5  CV-TBD beyond four-receiver accumulation
+    D->E : 50%@0.01: +57 m (~+0.4 dB); 80%@0.01: +58 m (~+0.5 dB); 90%@0.01: +47 m (~+0.4 dB); 50%@0.001: +82 m (~+0.6 dB); 80%@0.001: +49 m (~+0.4 dB); 90%@0.001: +63 m (~+0.6 dB)
+    E beats D at both false-alarm levels. D adds each receiver's strongest peak wherever it is, so it
+    accumulates 32 noise maxima; E only adds peaks whose relative delays match one position (TDOA) and
+    positions that line up on a straight constant-velocity path, which removes most of that noise
+    and outweighs the extra hypotheses (cells x velocities) it searches.
+Q6  Sensitivity to the false-alarm requirement (50 % range, Pfa 1e-2 -> 1e-3)
+    A: 1530 -> 1442 m (-88 m)
+    B: 1581 -> 1476 m (-105 m)
+    C: 1533 -> 1431 m (-102 m)
+    D: 1608 -> 1536 m (-72 m)
+    E: 1665 -> 1618 m (-47 m)
+Q7  Why these are not validated real-world ranges
+    - the waveform is a synthetic DroneID-like burst and the 0 dBm EIRP is hypothetical;
+    - propagation is a 2-D log-distance model with random NLOS, no buildings, no antenna patterns;
+    - Wi-Fi is a statistical model; real sites need measurement;
+    - the network Monte Carlo uses the fast statistic-level model:
+        no Wi-Fi (drone -21.5 dB): full chain at the fast model's 1 % threshold -> Pfa 0.010 [0.005-0.022]; Pd at matched 1 % false alarm: full 0.64 [0.59-0.70] vs fast 0.67; KS distance of H0 statistics 0.06
+        Wi-Fi (drone -19.5 dB): full chain at the fast model's 1 % threshold -> Pfa 0.002 [0.000-0.009]; Pd at matched 1 % false alarm: full 0.44 [0.39-0.50] vs fast 0.42; KS distance of H0 statistics 0.29
+      No significant discrepancy at this sample size: the fast model is adequate for comparing methods.
+    - nothing here is a measurement; field data on real Mini 2 bursts are required.
